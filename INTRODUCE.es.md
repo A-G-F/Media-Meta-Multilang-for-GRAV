@@ -7,9 +7,9 @@ Un conjunto ligero de dos plugins personalizados y seguros frente a actualizacio
 ## Plugins incluidos
 
 ### 1. Media Meta Multilang (`media-meta-multilang`)
-Un plugin puente para **Admin Addon Media Metadata** que permite utilizar estructuras YAML de idiomas anidadas en los archivos `.meta.yaml`:
-* **Compatibilidad con la interfaz de administración:** Convierte automáticamente los arrays de idiomas anidados (p. ej., `title: { de: '...', en: '...' }`) en campos planos (`title_de`, `title_en`, `title_es`) al abrir el modal de metadatos en Grav Admin.
-* **Almacenamiento YAML limpio:** Transforma los campos planos con sufijo de idioma de nuevo en arrays YAML multilingües estructurados y compatibles con el estándar al guardar.
+Un plugin puente para **Admin Addon Media Metadata** que permite utilizar estructuras YAML de idiomas anidadas en los archivos `.meta.yaml` sin modificar archivos en disco al visualizar páginas:
+* **Compatibilidad de solo lectura con la interfaz de administración:** Lee los archivos `.meta.yaml` en modo de solo lectura al cargar una página en Grav Admin e inyecta un ligero parche JS en `mediaListOnLoad`, aplanando los arrays de idiomas anidados (p. ej., `title: { de: '...', en: '...' }`) en campos planos (`title_de`, `title_en`, `title_es`) incluso en galerías grandes (más de 60 imágenes) y con `flex-objects`.
+* **Almacenamiento YAML limpio:** Se ejecuta mediante `onAdminTaskExecute` inmediatamente después de guardar el modal de metadatos para transformar los campos planos con sufijo de idioma de nuevo en arrays YAML multilingües estructurados y compatibles con el estándar.
 
 ### 2. Sitemap Images (`sitemap-images`)
 Una extensión para el **plugin oficial Sitemap de Grav** que enriquece los sitemaps XML con entradas `<image:image>` sin duplicados:

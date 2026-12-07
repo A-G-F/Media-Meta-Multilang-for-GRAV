@@ -7,9 +7,9 @@ A lightweight suite of two custom, update-safe plugins for **Grav CMS (1.7+)** d
 ## Included Plugins
 
 ### 1. Media Meta Multilang (`media-meta-multilang`)
-A background bridge plugin for **Admin Addon Media Metadata** that enables true nested YAML language structures inside `.meta.yaml` sidecar files:
-* **Admin UI Compatibility:** Automatically flattens nested language arrays (e.g., `title: { de: '...', en: '...' }`) into flat form fields (`title_de`, `title_en`, `title_es`) when opening the metadata modal in Grav Admin.
-* **Clean YAML Storage:** Converts flat language-suffixed inputs back into structured, standard-compliant multilingual YAML arrays upon saving.
+A background bridge plugin for **Admin Addon Media Metadata** that enables true nested YAML language structures inside `.meta.yaml` sidecar files without modifying files on disk when viewing pages:
+* **Read-Only Admin UI Compatibility:** Reads `.meta.yaml` files in read-only mode on Admin page load and injects a lightweight inline JS patch into `mediaListOnLoad`—flattening nested language arrays (e.g., `title: { de: '...', en: '...' }`) into flat form fields (`title_de`, `title_en`, `title_es`) even across large galleries (60+ images) and Grav `flex-objects`.
+* **Clean YAML Storage:** Hooks into `onAdminTaskExecute` immediately after saving a metadata modal to convert flat language-suffixed inputs back into structured, standard-compliant multilingual YAML arrays.
 
 ### 2. Sitemap Images (`sitemap-images`)
 An extension for the official **Grav Sitemap Plugin** that enriches XML sitemaps with duplicate-free `<image:image>` entries:
