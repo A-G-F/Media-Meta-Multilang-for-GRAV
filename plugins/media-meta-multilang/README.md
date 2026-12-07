@@ -59,7 +59,7 @@ metadata_form:
       name: title_de
     -
       type: text
-      label: 'Titel (EN)'
+      label: 'Title (EN)'
       name: title_en
     -
       type: text
