@@ -2,11 +2,12 @@ name: Media Meta Multilang
 slug: media-meta-multilang
 type: plugin
 version: 1.0.0
-description: Konvertiert flache Sprachfelder (title_de, title_en, title_es) von Admin Addon Media Metadata automatisch in verschachtelte YAML-Arrays.
+description: Extends Admin Addon Media Metadata and automatically converts flat language fields (title_de, title_en, title_es) into nested YAML arrays.
 icon: language
 author:
   name: Alfred G. Fischer
-  url:
+homepage: https://github.com/A-G-F/Media-Meta-Multilang-for-GRAV/tree/main/plugins/media-meta-multilang
+docs: https://github.com/A-G-F/Media-Meta-Multilang-for-GRAV/blob/main/plugins/media-meta-multilang/README.md
 keywords: grav, plugin, media, metadata, multilang, admin
 license: MIT
 

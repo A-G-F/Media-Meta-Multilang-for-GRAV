@@ -2,11 +2,12 @@ name: Sitemap Images
 slug: sitemap-images
 type: plugin
 version: 1.0.0
-description: Erweitert das Grav Sitemap-Plugin um duplikatfreie Image-Sitemap-Einträge (<image:image>) inkl. modularer Seiten und mehrsprachiger Metadaten in der Standardsprache.
+description: Extends the Grav Sitemap plugin with duplicate-free image sitemap entries (`<image:image>`), including modular pages and multilingual metadata. It shows slugs and metadata only in the default language.
 icon: sitemap
 author:
   name: Alfred G. Fischer
-  url:
+homepage: https://github.com/A-G-F/Media-Meta-Multilang-for-GRAV/tree/main/plugins/sitemap-images
+docs: https://github.com/A-G-F/Media-Meta-Multilang-for-GRAV/blob/main/plugins/sitemap-images/README.md
 keywords: grav, plugin, sitemap, images, seo, multilang
 license: MIT
 
