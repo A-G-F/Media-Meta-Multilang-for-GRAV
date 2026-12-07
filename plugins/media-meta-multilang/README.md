@@ -55,11 +55,11 @@ metadata_form:
       readonly: true
     -
       type: text
-      label: 'Title (DE)'
+      label: 'Titel (DE)'
       name: title_de
     -
       type: text
-      label: 'Title (EN)'
+      label: 'Titel (EN)'
       name: title_en
     -
       type: text
@@ -67,17 +67,67 @@ metadata_form:
       name: title_es
     -
       type: text
-      label: 'Alt Text (DE)'
-      name: alt_text_de
+      label: 'Alt-Text (DE)'
+      name: alt_de
     -
       type: text
-      label: 'Alt Text (EN)'
-      name: alt_text_en
+      label: 'Alt-Text (EN)'
+      name: alt_en
     -
       type: text
       label: 'Texto Alt (ES)'
+      name: alt_es
+    -
+      type: text
+      label: 'Caption (DE)'
+      name: caption_de
+    -
+      type: text
+      label: 'Caption (EN)'
+      name: caption_en
+    -
+      type: text
+      label: 'Leyenda (ES)'
+      name: caption_es
+    -
+      type: text
+      label: 'alt_text (unitegallery DE)'
+      name: alt_text_de
+      placeholder: 'title (caption)'
+    -
+      type: text
+      label: 'alt_text (unitegallery EN)'
+      name: alt_text_en
+      placeholder: 'title (caption)'
+    -
+      type: text
+      label: 'alt_text (unitegallery ES)'
       name: alt_text_es
+      placeholder: 'título (leyenda)'
+    -
+      type: text
+      label: 'description (unitegallery DE)'
+      name: description_de
+      placeholder: 'gleich wie caption (Material, Maße, Jahr)'
+    -
+      type: text
+      label: 'description (unitegallery EN)'
+      name: description_en
+      placeholder: 'same as caption (material, dimensions, year)'
+    -
+      type: text
+      label: 'description (unitegallery ES)'
+      name: description_es
+      placeholder: 'igual que leyenda (material, dimensiones, año)'
 ```
+
+**!!!!!! Do not** remove or change `filename` nor remove the first three groups
+for `title`, `alt`, and `caption`, as **admin-addon-media-metadata** needs them.
+**!!!!!!**
+
+You *may* change the languages to your needs though, or add more. You can change
+or remove `alt_text` or `description` if you use another gallery than the **Grav
+Unite Gallery Plugin**, and even add your own fields.
 
 ---
 
