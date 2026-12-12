@@ -15,7 +15,7 @@ By default, the **Admin Addon Media Metadata** plugin only supports flat key-val
 2. **Clean YAML Array Storage (`onAdminTaskExecute`, priority `-10`):** Immediately after `AdminAddonMediaMetadataPlugin` saves a metadata modal (`taskAdminAddonMediaMetadataEdit`), this plugin converts all flat language-suffixed fields (`*_de`, `*_en`, `*_es`, etc.) back into clean, nested YAML language arrays.
 
 ### Frontend & SimpleSearch Integration
-1. **Active-Language Resolution (`onPagesInitialized` priority `100`, `onPageContentRaw`, `onMarkdownInitialized`):** Before Parsedown or SimpleSearch processes page content—whether freshly built or loaded from the Grav cache—the plugin resolves all nested language arrays in media metadata into strings matching the currently active language (with automatic fallback to the default language).
+1. **Active-Language Resolution (`onPagesInitialized` priority `100`, `onPageContentRaw`, `onMarkdownInitialized`):** Before Parsedown or SimpleSearch processes page content—whether freshly built or loaded from the Grav cache—the plugin resolves all nested language arrays in media metadata into strings matching the currently active language (with automatic fallback to Grav's configured default language).
 2. **Performance-Optimized Filesystem Pre-Check:** Pages without `.meta.yaml` files are skipped immediately via `glob()` before initializing heavy Grav `Media` objects.
 3. **Searchable Media Metadata for SimpleSearch:** Localized metadata strings (such as `alt`, `title`, and `caption`) are injected in-memory into `$page->header()->media_meta_search`, allowing **SimpleSearch** (`searchable_types.header: true`) to index and find pages by their image descriptions in the active language.
 
@@ -45,8 +45,23 @@ By default, the **Admin Addon Media Metadata** plugin only supports flat key-val
 
 ## Configuration
 
-### 1. Supported Languages
-The plugin automatically reads your configured languages from `user/config/system.yaml` (`system.languages.supported`). If none are set, it defaults to `['de', 'en', 'es']`.
+### 1. Supported & Default Languages
+No languages are hardcoded in the plugin. Instead, languages are detected dynamically in the following order:
+
+1. **Plugin configuration (`user/config/plugins/media-meta-multilang.yaml`):** Optional `languages` list to explicitly override system languages.
+2. **Grav system configuration (`user/config/system.yaml`):** Reads `system.languages.supported` and `system.languages.default`.
+3. **Fallback:** Uses Grav's active/default language service (or `'en'` on single-language sites without language settings).
+
+Optional override in `user/config/plugins/media-meta-multilang.yaml`:
+
+```yaml
+enabled: true
+# Optional: Leave empty to automatically detect languages from system.languages.supported
+languages:
+  - de
+  - en
+  - es
+```
 
 ### 2. Form Fields (`admin-addon-media-metadata.yaml`)
 Define your metadata form fields using the naming convention `<fieldname>_<lang>` in `user/config/plugins/admin-addon-media-metadata.yaml`:
@@ -181,7 +196,7 @@ Because the plugin automatically resolves language arrays to the active language
 ## Troubleshooting
 
 * **Fields appear empty when opening the modal:**
-  * Verify that your language codes are listed under `system.languages.supported` in `user/config/system.yaml` (or inside `$languages` in `media-meta-multilang.php`).
+  * Verify that your language codes are listed under `system.languages.supported` in `user/config/system.yaml` (or configured under `languages` in `user/config/plugins/media-meta-multilang.yaml`).
   * Ensure field names in `admin-addon-media-metadata.yaml` strictly follow the `<key>_<lang>` pattern (e.g., `title_es`, not `title-es`).
   * Hard-refresh the Admin page (`Ctrl+F5` / `Cmd+Shift+R`) after updating `admin-addon-media-metadata.yaml` so `mediaListOnLoad` is regenerated.
 * **SimpleSearch does not return pages matching image metadata:**

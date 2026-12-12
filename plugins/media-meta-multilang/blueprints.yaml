@@ -1,7 +1,7 @@
 name: Media Meta Multilang
 slug: media-meta-multilang
 type: plugin
-version: 1.1.0
+version: 1.1.1
 description: Enables true nested multilingual YAML arrays in media .meta.yaml files for Admin Addon Media Metadata, with full Parsedown and SimpleSearch support.
 icon: language
 author:

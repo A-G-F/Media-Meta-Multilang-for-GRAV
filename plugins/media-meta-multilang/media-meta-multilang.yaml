@@ -1,1 +1,3 @@
 enabled: true
+# Optional: Leave empty to automatically detect languages from system.languages.supported
+languages: []

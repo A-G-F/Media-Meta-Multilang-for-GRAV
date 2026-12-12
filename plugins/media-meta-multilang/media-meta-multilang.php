@@ -7,8 +7,11 @@ use Symfony\Component\Yaml\Yaml;
 
 class MediaMetaMultilangPlugin extends Plugin
 {
-    /** Konfigurierte Sprachen (Fallback: de, en, es) */
-    protected array $languages = ['de', 'en', 'es'];
+    /** Konfigurierte Sprachen (werden dynamisch aus Grav geladen) */
+    protected array $languages = [];
+
+    /** Standardsprache (wird dynamisch aus Grav geladen) */
+    protected string $defaultLanguage = 'en';
 
     public static function getSubscribedEvents(): array
     {
@@ -19,10 +22,7 @@ class MediaMetaMultilangPlugin extends Plugin
 
     public function onPluginsInitialized(): void
     {
-        $configLangs = $this->config->get('system.languages.supported', []);
-        if (!empty($configLangs)) {
-            $this->languages = $configLangs;
-        }
+        $this->initLanguages();
 
         // 1. ADMIN-BEREICH
         if ($this->isAdmin()) {
@@ -43,6 +43,40 @@ class MediaMetaMultilangPlugin extends Plugin
             'onPageContentRaw' => ['onPageEvent', 1000],
             'onMarkdownInitialized' => ['onPageEvent', 1000],
         ]);
+    }
+
+    /**
+     * Ermittelt unterstützte Sprachen und Standardsprache dynamisch aus:
+     * 1. Plugin-Konfiguration (plugins.media-meta-multilang.languages)
+     * 2. Grav System-Konfiguration (system.languages.supported & default)
+     * 3. Grav Language-Service / Fallback ('en')
+     */
+    protected function initLanguages(): void
+    {
+        $pluginLangs = (array)$this->config->get('plugins.media-meta-multilang.languages', []);
+        $systemLangs = (array)$this->config->get('system.languages.supported', []);
+
+        $default = $this->config->get('system.languages.default');
+        if (!$default && isset($this->grav['language'])) {
+            $default = $this->grav['language']->getDefault();
+        }
+        $default = is_string($default) && $default !== '' ? $default : null;
+
+        if (!empty($pluginLangs)) {
+            $this->languages = array_values(array_unique(array_filter($pluginLangs, 'is_string')));
+        } elseif (!empty($systemLangs)) {
+            $this->languages = array_values(array_unique(array_filter($systemLangs, 'is_string')));
+        } elseif ($default !== null) {
+            $this->languages = [$default];
+        } else {
+            $this->languages = ['en'];
+        }
+
+        $this->defaultLanguage = $default ?? $this->languages[0] ?? 'en';
+
+        if (!in_array($this->defaultLanguage, $this->languages, true)) {
+            array_unshift($this->languages, $this->defaultLanguage);
+        }
     }
 
     /**
@@ -76,10 +110,7 @@ class MediaMetaMultilangPlugin extends Plugin
 
     /**
      * Performance-optimierte Lokalisierung + SimpleSearch-Header-Injektion:
-     * 1. Prüft per Dateisystem-Check, ob überhaupt .meta.yaml-Dateien existieren.
-     * 2. Löst Sprach-Arrays im Medium auf die aktive Sprache auf.
-     * 3. Hinterlegt alle lokalisierten Texte im Header-Objekt (RAM), damit
-     *    SimpleSearch (header: true) sie automatisch durchsucht.
+     * Erzwingt bei Sitemap-Aufrufen (z. B. sitemap-images.xml) immer die Default-Sprache.
      */
     protected function localizePageMedia(PageInterface $page): void
     {
@@ -93,8 +124,19 @@ class MediaMetaMultilangPlugin extends Plugin
             return;
         }
 
-        $activeLang = $this->grav['language']->getActive() ?? $this->languages[0] ?? 'de';
-        $defaultLang = $this->grav['language']->getDefault() ?? $this->languages[0] ?? 'de';
+        // Prüfen, ob aktuell eine Sitemap (z. B. sitemap-images.xml) abgerufen wird
+        $currentUri = isset($this->grav['uri']) ? (string)$this->grav['uri']->path() : '';
+        $sitemapRoute = (string)$this->config->get('plugins.sitemap-images.route', '/sitemap-images');
+        $isSitemapRequest = ($sitemapRoute !== '' && strpos($currentUri, $sitemapRoute) !== false)
+            || strpos($currentUri, 'sitemap') !== false;
+
+        if ($isSitemapRequest) {
+            $targetLang = $this->defaultLanguage;
+        } else {
+            $activeLang = isset($this->grav['language']) ? $this->grav['language']->getActive() : null;
+            $targetLang = (is_string($activeLang) && $activeLang !== '') ? $activeLang : $this->defaultLanguage;
+        }
+
         $searchStrings = [];
 
         foreach ($page->media()->all() as $medium) {
@@ -108,8 +150,8 @@ class MediaMetaMultilangPlugin extends Plugin
 
             foreach ($meta as $key => $value) {
                 if (is_array($value) && $this->isLanguageArray($value)) {
-                    $resolved = $value[$activeLang]
-                        ?? $value[$defaultLang]
+                    $resolved = $value[$targetLang]
+                        ?? $value[$this->defaultLanguage]
                         ?? reset($value)
                         ?? '';
 
@@ -208,7 +250,7 @@ JS;
     }
 
     /**
-     * Wandelt die frisch gespeicherten flachen Felder (alt_de, alt_en, alt_es)
+     * Wandelt die frisch gespeicherten flachen Felder (z. B. alt_de, alt_en, alt_es)
      * in der .meta.yaml sofort in saubere YAML-Arrays um.
      */
     public function onAdminTaskExecute($event): void

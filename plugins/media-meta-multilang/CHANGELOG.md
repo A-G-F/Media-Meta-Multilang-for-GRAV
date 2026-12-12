@@ -1,3 +1,13 @@
+# v1.1.1
+## 12/12/2026
+
+1. [](#new)
+   * Added optional `languages` configuration setting in `media-meta-multilang.yaml` to override system languages when needed.
+2. [](#improved)
+   * Removed hardcoded language codes (`de`, `en`, `es`); supported languages and default fallback language are now detected dynamically from Grav's configuration (`system.languages.supported` and `system.languages.default`).
+3. [](#bugfix)
+   * Reassure that image titles output in sitemap.xml is only in default language.
+
 # v1.1.0
 ## 12/12/2026
 
