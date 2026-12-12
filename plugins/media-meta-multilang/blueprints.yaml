@@ -1,8 +1,8 @@
 name: Media Meta Multilang
 slug: media-meta-multilang
 type: plugin
-version: 1.0.0
-description: Extends Admin Addon Media Metadata and automatically converts flat language fields (title_de, title_en, title_es) into nested YAML arrays.
+version: 1.1.0
+description: Enables true nested multilingual YAML arrays in media .meta.yaml files for Admin Addon Media Metadata, with full Parsedown and SimpleSearch support.
 icon: language
 author:
   name: Alfred G. Fischer

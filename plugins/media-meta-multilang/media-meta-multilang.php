@@ -2,6 +2,7 @@
 namespace Grav\Plugin;
 
 use Grav\Common\Plugin;
+use Grav\Common\Page\Interfaces\PageInterface;
 use Symfony\Component\Yaml\Yaml;
 
 class MediaMetaMultilangPlugin extends Plugin
@@ -18,30 +19,134 @@ class MediaMetaMultilangPlugin extends Plugin
 
     public function onPluginsInitialized(): void
     {
-        if (!$this->isAdmin() || !$this->grav['user']->authenticated) {
-            return;
-        }
-
         $configLangs = $this->config->get('system.languages.supported', []);
         if (!empty($configLangs)) {
             $this->languages = $configLangs;
         }
 
+        // 1. ADMIN-BEREICH
+        if ($this->isAdmin()) {
+            if (!$this->grav['user']->authenticated) {
+                return;
+            }
+
+            $this->enable([
+                'onPagesInitialized' => ['patchInlineJsMediaList', -10],
+                'onAdminTaskExecute' => ['onAdminTaskExecute', -10],
+            ]);
+            return;
+        }
+
+        // 2. FRONTEND-BEREICH (inkl. SimpleSearch & Cache-Reloads)
         $this->enable([
-            // Läuft direkt NACH AdminAddonMediaMetadataPlugin::onTwigExtensions (Prio 0 -> unsere Prio -10),
-            // wenn var mediaListOnLoad = {...} bereits fertig als Inline-JS registriert wurde!
-            'onPagesInitialized' => ['patchInlineJsMediaList', -10],
-            // Läuft NACH AdminAddonMediaMetadataPlugin::editMetaDataFile (Prio 0 -> unsere Prio -10)
-            // beim Speichern (task:AdminAddonMediaMetadataEdit)
-            'onAdminTaskExecute' => ['onAdminTaskExecute', -10],
+            'onPagesInitialized' => ['localizeAllPagesMedia', 100],
+            'onPageContentRaw' => ['onPageEvent', 1000],
+            'onMarkdownInitialized' => ['onPageEvent', 1000],
         ]);
     }
 
     /**
+     * Bereinigt die Medien-Metadaten aller Seiten, die .meta.yaml-Dateien besitzen,
+     * bevor SimpleSearch oder Twig auf Seiteninhalte und Bilder zugreifen.
+     */
+    public function localizeAllPagesMedia(): void
+    {
+        $pages = $this->grav['pages'] ?? null;
+        if (!$pages) {
+            return;
+        }
+
+        foreach ($pages->all() as $page) {
+            if ($page instanceof PageInterface) {
+                $this->localizePageMedia($page);
+            }
+        }
+    }
+
+    /**
+     * Fallback für dynamisch nachgeladene Seiten beim Markdown-Parsing.
+     */
+    public function onPageEvent($event): void
+    {
+        $page = $event['page'] ?? null;
+        if ($page instanceof PageInterface) {
+            $this->localizePageMedia($page);
+        }
+    }
+
+    /**
+     * Performance-optimierte Lokalisierung + SimpleSearch-Header-Injektion:
+     * 1. Prüft per Dateisystem-Check, ob überhaupt .meta.yaml-Dateien existieren.
+     * 2. Löst Sprach-Arrays im Medium auf die aktive Sprache auf.
+     * 3. Hinterlegt alle lokalisierten Texte im Header-Objekt (RAM), damit
+     *    SimpleSearch (header: true) sie automatisch durchsucht.
+     */
+    protected function localizePageMedia(PageInterface $page): void
+    {
+        $path = $page->path();
+        if (!$path || !is_dir($path)) {
+            return;
+        }
+
+        $metaFiles = glob(rtrim($path, '/') . '/*.meta.yaml');
+        if (empty($metaFiles)) {
+            return;
+        }
+
+        $activeLang = $this->grav['language']->getActive() ?? $this->languages[0] ?? 'de';
+        $defaultLang = $this->grav['language']->getDefault() ?? $this->languages[0] ?? 'de';
+        $searchStrings = [];
+
+        foreach ($page->media()->all() as $medium) {
+            $meta = $medium->metadata();
+            if (empty($meta) || !is_array($meta)) {
+                continue;
+            }
+
+            $flattened = [];
+            $changed = false;
+
+            foreach ($meta as $key => $value) {
+                if (is_array($value) && $this->isLanguageArray($value)) {
+                    $resolved = $value[$activeLang]
+                        ?? $value[$defaultLang]
+                        ?? reset($value)
+                        ?? '';
+
+                    $resolvedStr = trim((string)$resolved);
+                    $flattened[$key] = $resolvedStr;
+                    $changed = true;
+
+                    if ($resolvedStr !== '') {
+                        $searchStrings[] = $resolvedStr;
+                    }
+                } elseif (is_string($value) && trim($value) !== '' && !in_array($key, ['mime', 'type', 'filepath'], true)) {
+                    $searchStrings[] = trim($value);
+                }
+            }
+
+            if ($changed) {
+                if (method_exists($medium, 'merge')) {
+                    $medium->merge($flattened);
+                }
+                foreach ($flattened as $k => $v) {
+                    $medium->set($k, $v);
+                }
+                $medium->set('metadata', array_merge($meta, $flattened));
+            }
+        }
+
+        if (!empty($searchStrings)) {
+            $header = $page->header();
+            if (is_object($header)) {
+                $header->media_meta_search = implode(' ', array_unique($searchStrings));
+            }
+        }
+    }
+
+    /**
      * Liest die echten .meta.yaml-Dateien aus dem Seitenordner (rein lesend!)
-     * und injiziert ein kleines Inline-JS direkt nach `var mediaListOnLoad = ...`,
-     * das verschachtelte Sprach-Arrays (title.de) in flache Felder (title_de) im JS-Objekt überträgt.
-     * Funktioniert sowohl mit Standard-Pages als auch mit Flex-Objects – ohne Disk-Write!
+     * und injiziert ein kleines Inline-JS direkt nach `var mediaListOnLoad = ...`.
      */
     public function patchInlineJsMediaList(): void
     {
@@ -103,7 +208,6 @@ JS;
     }
 
     /**
-     * Wird direkt NACH AdminAddonMediaMetadataPlugin::editMetaDataFile() ausgeführt:
      * Wandelt die frisch gespeicherten flachen Felder (alt_de, alt_en, alt_es)
      * in der .meta.yaml sofort in saubere YAML-Arrays um.
      */
